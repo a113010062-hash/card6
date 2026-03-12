@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 動畫會員卡</title>
+  <style>
+    :root {
+      --card-width: 400px;
+      --card-height: 250px;
+      --primary-color: #d1aeb7; /* 莫蘭迪粉深色 */
+      --secondary-color: #ebd5d9; /* 莫蘭迪粉淺色 */
+      --back-primary: #b38b96; /* 背面莫蘭迪粉深色 */
+      --back-secondary: #d1aeb7;
+      --gold: #cca69a; /* 搭配的玫瑰金/香檳金色 */
+      --red-highlight: #c46271; /* 柔和的莫蘭迪紅色框線 */
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: #2c2527; /* 帶有灰調的深褐色，襯托莫蘭迪色系 */
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: white;
+    }
+
+    /* 3D 視角容器 */
+    .card-container {
+      perspective: 1200px;
+      width: var(--card-width);
+      height: var(--card-height);
+      cursor: pointer;
+    }
+
+    /* 卡片本體 */
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transform-style: preserve-3d;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 滑鼠懸停時翻轉卡片 */
+    .card-container:hover .card {
+      transform: rotateY(180deg);
+    }
+
+    /* 卡片正反面共用設定 */
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+
+    /* --- 卡片正面 --- */
+    .card-front {
+      background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+      padding: 30px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .card-logo {
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 3;
+    }
+
+    .chip-icon {
+      margin-top: 30px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .card-holder-info {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      position: relative;
+      z-index: 3;
+    }
+
+    .holder-name {
+      font-size: 18px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+
+    .member-type {
+      font-size: 12px;
+      color: var(--gold);
+      letter-spacing: 1px;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    }
+
+    /* --- 卡片背面 --- */
+    .card-back {
+      background: linear-gradient(135deg, var(--back-primary) 0%, var(--back-secondary) 100%);
+      transform: rotateY(180deg);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    /* 磁條 */
+    .magnetic-strip {
+      width: 100%;
+      height: 45px;
+      background-color: #1a0a10;
+      margin-top: 25px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .back-content {
+      padding: 20px 30px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-sizing: border-box;
+      position: relative;
+      z-index: 3;
+    }
+
+    /* 簽名區 */
+    .signature-bar {
+      width: 70%;
+      height: 35px;
+      background-color: #e0e0e0;
+      margin-top: 10px;
+      border-radius: 4px;
+      background-image: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 5px,
+        rgba(0, 0, 0, 0.05) 5px,
+        rgba(0, 0, 0, 0.05) 10px
+      );
+    }
+
+    /* 會員編號區塊 */
+    .member-number-section {
+      margin-top: auto;
+      align-self: flex-end;
+      text-align: right;
+      position: relative;
+    }
+
+    .number-label {
+      font-size: 10px;
+      color: #888;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    /* 相對定位容器，用來疊加文字和 SVG 框線 */
+    .number-wrapper {
+      position: relative;
+      display: inline-block;
+      padding: 8px 16px;
+    }
+
+    .member-number {
+      font-size: 26px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      letter-spacing: 4px;
+      color: #fff;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* SVG 動畫框線設定 */
+    .highlight-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .highlight-rect {
+      fill: none;
+      stroke: var(--red-highlight);
+      stroke-width: 4px;
+      /* 使用 pathLength="100" 後，可以固定用 100 來設定比例 */
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100; /* 初始狀態隱藏線條 */
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      /* 設定過渡效果，延遲 0.4 秒讓卡片先翻轉一小段時間再開始畫 */
+      transition: stroke-dashoffset 0.6s ease-in-out;
+    }
+
+    /* 當卡片容器被 hover 時，觸發背面紅色框線的繪製動畫 */
+    .card-container:hover .highlight-rect {
+      stroke-dashoffset: 0;
+      transition-delay: 0.5s; /* 延遲時間，配合卡片翻轉 */
+    }
+
+    /* 亮晶晶材質紋理 (Glitter Noise) */
+    .glitter-texture {
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.25;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 閃光點點動畫 (Sparkles) */
+    .sparkles {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(2px 2px at 10% 20%, #fff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 30% 60%, #fff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 60% 30%, #fff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 80% 80%, #fff, rgba(0,0,0,0)),
+        radial-gradient(3px 3px at 40% 10%, #fff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 90% 40%, #fff, rgba(0,0,0,0)),
+        radial-gradient(3px 3px at 20% 80%, #fff, rgba(0,0,0,0)),
+        radial-gradient(2px 2px at 70% 90%, #fff, rgba(0,0,0,0));
+      background-size: 150px 150px;
+      animation: twinkle 3s infinite alternate;
+      opacity: 0.6;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.2; transform: scale(1); }
+      100% { opacity: 0.9; transform: scale(1.05); }
+    }
+
+    /* 動態反光掃過的效果 (Shine) */
+    .card-face::after {
+      content: '';
+      position: absolute;
+      top: -150%; left: -150%; right: -150%; bottom: -150%;
+      background: linear-gradient(
+        45deg,
+        rgba(255,255,255,0) 40%,
+        rgba(255,255,255,0.4) 50%,
+        rgba(255,255,255,0) 60%
+      );
+      animation: shine 5s infinite;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @keyframes shine {
+      0% { transform: translateX(-20%) translateY(-20%); }
+      100% { transform: translateX(20%) translateY(20%); }
+    }
+
+    /* 背景裝飾光暈 */
+    .glow {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      background: rgba(255, 255, 255, 0.4);
+      filter: blur(50px);
+      border-radius: 50%;
+      top: -30px;
+      right: -30px;
+      pointer-events: none;
+      z-index: 2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card-container">
+    <div class="card">
+      
+      <!-- 卡片正面 -->
+      <div class="card-face card-front">
+        <div class="glitter-texture"></div>
+        <div class="sparkles"></div>
+        <div class="glow"></div>
+        <div class="card-logo">
+          <span>PREMIUM</span>
+          <!-- 無線感應圖示 (SVG) -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+
+        <!-- 晶片圖示 (SVG) -->
+        <div class="chip-icon">
+          <svg width="46" height="34" viewBox="0 0 46 34" xmlns="http://www.w3.org/2000/svg">
+            <rect width="46" height="34" rx="6" fill="var(--gold)"/>
+            <path d="M 0 12 L 18 12 M 0 22 L 18 22 M 46 12 L 28 12 M 46 22 L 28 22 M 18 0 L 18 34 M 28 0 L 28 34" stroke="#b5952f" stroke-width="1.5" fill="none"/>
+          </svg>
+        </div>
+
+        <div class="card-holder-info">
+          <div class="holder-name">KALLISTA LEE</div>
+          <div class="member-type">尊榮會員</div>
+        </div>
+      </div>
+
+      <!-- 卡片背面 -->
+      <div class="card-face card-back">
+        <div class="glitter-texture"></div>
+        <div class="sparkles"></div>
+        <div class="magnetic-strip"></div>
+        <div class="back-content">
+          <div class="signature-bar"></div>
+          
+          <div class="member-number-section">
+            <div class="number-label">MEMBERSHIP NO. / 會員編號</div>
+            <!-- 包含數字與動畫外框的容器 -->
+            <div class="number-wrapper">
+              <span class="member-number">826493</span>
+              
+              <!-- 動畫畫框的 SVG -->
+              <svg class="highlight-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <!-- 
+                  使用 pathLength="100" 讓我們可以使用百分比般的數值控制 dasharray。
+                  rx 和 ry 控制圓角。
+                  x="2" y="2" width="96" height="96" 確保線條不會被 SVG 邊界裁切。
+                -->
+                <rect class="highlight-rect" x="2" y="2" width="96" height="96" rx="8" ry="8" pathLength="100" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>
